@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>第121回 医師国試 60日スケジュール</title>
+
+  <!-- Safari ホーム画面追加（PWA）対応 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="国試60日プラン" />
+  <meta name="color-scheme" content="light dark" />
+  <meta id="theme-color-meta" name="theme-color" content="#f4f7fb" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('kokushi_theme');
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <link id="apple-touch-icon" rel="apple-touch-icon" />
+  <link id="app-manifest" rel="manifest" />
+
+  <!-- Google Fonts & Material Symbols -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- ヘッダー -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon">
+          <span class="material-symbols-rounded">stethoscope</span>
+        </div>
+        <div>
+          <h1 class="brand-title">第121回 医師国試 60日プラン</h1>
+          <p class="brand-sub">Q-Assist 総まとめ講座 × QB 交互サイクル管理</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" id="btn-theme" class="btn btn-tonal btn-square" aria-label="ダークモードに切り替え">
+          <span class="material-symbols-rounded">dark_mode</span>
+        </button>
+        <button type="button" id="btn-jump-today" class="btn btn-tonal">
+          <span class="material-symbols-rounded">today</span>
+          <span>今日の予定へ</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ベントーグリッド ダッシュボード -->
+    <section class="bento-grid" aria-label="学習サマリー">
+      <!-- Bento 1: カウントダウン＆総合進捗リング -->
+      <article class="bento-card bento-countdown">
+        <div class="card-header">
+          <span class="badge badge-primary">2027.02.06 本番</span>
+          <span class="material-symbols-rounded card-icon">event_available</span>
+        </div>
+        <div class="countdown-body">
+          <div class="countdown-text">
+            <span class="label-muted">国試本番まであと</span>
+            <div class="days-number">
+              <strong id="days-left">--</strong><span>日</span>
+            </div>
+            <p class="sub-stat" id="overall-ratio">完了 0 / 60 ステップ</p>
+          </div>
+          <div class="ring-wrap">
+            <svg class="progress-ring" width="104" height="104" viewBox="0 0 104 104">
+              <circle class="ring-bg" cx="52" cy="52" r="42" />
+              <circle id="ring-fg" class="ring-fg" cx="52" cy="52" r="42" />
+            </svg>
+            <div class="ring-label">
+              <strong id="overall-percent">0%</strong>
+              <span>達成</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Bento 2: 今日のミッション -->
+      <article class="bento-card bento-today">
+        <div class="card-header">
+          <span class="badge badge-accent" id="today-date-label">今日のミッション</span>
+          <span id="overdue-badge" class="badge badge-warn hidden">未完了の遅れあり</span>
+        </div>
+        <div id="today-mission-container" class="today-mission-body">
+          <!-- JSで動的描画 -->
+        </div>
+      </article>
+
+      <!-- Bento 3: 視聴時間・演習トラッカー -->
+      <article class="bento-card bento-metrics">
+        <div class="card-header">
+          <span class="card-title-sm">消化ボリューム</span>
+          <span class="material-symbols-rounded card-icon">schedule</span>
+        </div>
+        <div class="metrics-list">
+          <div class="metric-item">
+            <span class="metric-label">総まとめ動画視聴</span>
+            <strong class="metric-val" id="video-hours-stat">0.0h / 49.4h</strong>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">講座ステップ完了</span>
+            <strong class="metric-val" id="lecture-count-stat">0 / 25</strong>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">QB・仕上げ完了</span>
+            <strong class="metric-val" id="qb-count-stat">0 / 35</strong>
+          </div>
+        </div>
+      </article>
+
+      <!-- Bento 4: フェーズ別進捗 -->
+      <article class="bento-card bento-phases">
+        <div class="card-header">
+          <span class="card-title-sm">フェーズ別進捗</span>
+          <span class="material-symbols-rounded card-icon">bar_chart</span>
+        </div>
+        <div class="phase-bars" id="phase-bars-container">
+          <!-- JSで動的描画 -->
+        </div>
+      </article>
+
+      <!-- Bento 5: 日程スライド＆データ管理 -->
+      <article class="bento-card bento-controls">
+        <div class="card-header">
+          <span class="card-title-sm">予定の早め・後ろ倒し調整</span>
+          <label class="cascade-toggle" title="個別変更時に以降の予定も一緒にずらします">
+            <input type="checkbox" id="cascade-mode" checked />
+            <span class="toggle-track"></span>
+            <span class="toggle-text">以降も連動シフト</span>
+          </label>
+        </div>
+
+        <div class="control-buttons">
+          <button type="button" id="btn-shift-earlier" class="btn btn-outline">
+            <span class="btn-icon"><span class="material-symbols-rounded">fast_rewind</span></span>
+            <span class="btn-text"><span class="btn-label">1日前倒し</span><span class="btn-sub">未完了すべて</span></span>
+          </button>
+          <button type="button" id="btn-shift-later" class="btn btn-outline">
+            <span class="btn-icon"><span class="material-symbols-rounded">fast_forward</span></span>
+            <span class="btn-text"><span class="btn-label">1日後ろ倒し</span><span class="btn-sub">未完了すべて</span></span>
+          </button>
+          <button type="button" id="btn-realign-today" class="btn btn-primary-soft">
+            <span class="btn-icon"><span class="material-symbols-rounded">auto_fix_high</span></span>
+            <span class="btn-text"><span class="btn-label">今日から再配置</span><span class="btn-sub">1日1件に詰める</span></span>
+          </button>
+        </div>
+
+        <div class="data-tools">
+          <button type="button" id="btn-export" class="text-btn">
+            <span class="material-symbols-rounded">download</span>バックアップ保存
+          </button>
+          <label class="text-btn">
+            <span class="material-symbols-rounded">upload</span>復元
+            <input type="file" id="input-import" accept=".json" hidden />
+          </label>
+          <button type="button" id="btn-reset" class="text-btn text-danger">
+            <span class="material-symbols-rounded">restart_alt</span>初期化
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- フィルターバー -->
+    <section class="filter-bar" aria-label="スケジュール絞り込み">
+      <div class="chip-group" role="group">
+        <button type="button" class="chip active" data-filter="all">すべて (60)</button>
+        <button type="button" class="chip" data-filter="uncompleted">未完了のみ</button>
+        <button type="button" class="chip" data-filter="tier1">最優先</button>
+        <button type="button" class="chip" data-filter="tier2">重点</button>
+        <button type="button" class="chip" data-filter="tier3">標準</button>
+        <button type="button" class="chip" data-filter="tier4">軽め</button>
+        <button type="button" class="chip" data-filter="final">直前総仕上げ</button>
+      </div>
+    </section>
+
+    <!-- スケジュール一覧 -->
+    <main id="schedule-list" class="schedule-list" aria-label="学習スケジュール一覧">
+      <!-- JSで動的描画 -->
+    </main>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
